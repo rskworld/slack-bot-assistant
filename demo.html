@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- 
+    Slack Bot Assistant - Demo Dashboard
+    Developer: Molla Samser (Founder, RSK World)
+    Design & Testing: Rima Khatun
+    Website: https://rskworld.in
+    Contact: hello@rskworld.in | +91 93305 39277
+    Year: 2026
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bot Admin Dashboard | Advanced Analytics</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <style>
+        :root {
+            --slack-purple: #4A154B;
+            --bg-dark: #0f172a;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --accent: #36C5F0;
+            --success: #2EB67D;
+            --warning: #ECB22E;
+            --danger: #E01E5A;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            display: flex;
+        }
+
+        .sidebar {
+            width: 280px;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.3);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 2rem;
+            position: fixed;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            margin-bottom: 3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar a {
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar a:hover, .sidebar a.active {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--accent);
+        }
+
+        .main-content {
+            margin-left: 280px;
+            padding: 3rem;
+            width: calc(100% - 280px);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-card h4 {
+            color: #94a3b8;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-card .value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card .change {
+            font-size: 0.85rem;
+            color: var(--success);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-card .change.negative {
+            color: var(--danger);
+        }
+
+        .chart-container {
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 2rem;
+        }
+
+        .chart-container h3 {
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chart-actions button {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .chart-actions button:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .bot-activity {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            border-left: 3px solid var(--accent);
+            transition: all 0.3s;
+        }
+
+        .activity-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .activity-item i {
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        .developer-badge {
+            margin-top: auto;
+            padding: 1rem;
+            background: var(--slack-purple);
+            border-radius: 12px;
+            font-size: 0.8rem;
+            opacity: 0.8;
+            margin-top: 2rem;
+        }
+
+        canvas {
+            max-height: 400px;
+        }
+
+        .tasks-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .task-item {
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            border-left: 4px solid var(--accent);
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 0.5rem;
+        }
+
+        .task-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .task-badge {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-high {
+            background: rgba(224, 30, 90, 0.2);
+            color: #ff6b9d;
+        }
+
+        .badge-medium {
+            background: rgba(236, 178, 46, 0.2);
+            color: #ffd93d;
+        }
+
+        .badge-low {
+            background: rgba(46, 182, 125, 0.2);
+            color: #6bcf7f;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .filter-tab {
+            padding: 0.8rem 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-tab.active {
+            background: var(--slack-purple);
+            border-color: var(--slack-purple);
+        }
+
+        @keyframes moveDot {
+            0%, 100% { left: 0%; }
+            50% { left: 100%; }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .refresh-btn {
+            background: var(--slack-purple);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+
+        .refresh-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .refresh-btn:active {
+            transform: scale(0.95);
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 240px;
+            }
+            .main-content {
+                margin-left: 240px;
+                width: calc(100% - 240px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sidebar">
+        <h2><i class="fab fa-slack"></i> Admin</h2>
+        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <a href="#" class="active"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <a href="#"><i class="fas fa-robot"></i> Bot Settings</a>
+            <a href="#"><i class="fas fa-tasks"></i> Tasks</a>
+            <a href="#"><i class="fas fa-users"></i> Channels</a>
+            <a href="#"><i class="fas fa-calendar"></i> Reminders</a>
+            <a href="#"><i class="fas fa-chart-pie"></i> Analytics</a>
+            <a href="#"><i class="fas fa-cog"></i> Configuration</a>
+            <a href="index.html" style="margin-top: 2rem;"><i class="fas fa-arrow-left"></i> Home</a>
+        </div>
+
+        <div class="developer-badge">
+            <strong>Dev:</strong> Molla Samser<br>
+            <strong>Design:</strong> Rima Khatun<br>
+            <strong>Year:</strong> 2026 | RSK World
+        </div>
+    </div>
+
+    <div class="main-content">
+        <header style="margin-bottom: 3rem; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 style="margin-bottom: 0.5rem;">Workspace Analytics</h1>
+                <p style="color: #94a3b8;">Real-time overview of Slack Bot Assistant performance</p>
+            </div>
+            <button class="refresh-btn" onclick="refreshData()">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h4>Total Automations</h4>
+                <div class="value" id="stat-automations">1,248</div>
+                <div class="change"><i class="fas fa-arrow-up"></i> +12% this week</div>
+            </div>
+            <div class="stat-card">
+                <h4>Avg Response Time</h4>
+                <div class="value" id="stat-response">420ms</div>
+                <div class="change"><i class="fas fa-arrow-down"></i> -5% faster</div>
+            </div>
+            <div class="stat-card">
+                <h4>Active Users</h4>
+                <div class="value" id="stat-users">352</div>
+                <div class="change"><i class="fas fa-arrow-up"></i> +8 new today</div>
+            </div>
+            <div class="stat-card">
+                <h4>Tasks Completed</h4>
+                <div class="value" id="stat-tasks">892</div>
+                <div class="change"><i class="fas fa-arrow-up"></i> +23% this week</div>
+            </div>
+            <div class="stat-card">
+                <h4>Reminders Sent</h4>
+                <div class="value" id="stat-reminders">156</div>
+                <div class="change"><i class="fas fa-check-circle"></i> All on time</div>
+            </div>
+            <div class="stat-card">
+                <h4>Uptime</h4>
+                <div class="value" style="font-size: 1.8rem;">99.9%</div>
+                <div class="change"><i class="fas fa-check-circle"></i> Last 30 days</div>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+            <div class="chart-container">
+                <h3>
+                    <span>Automation Trends</span>
+                    <div class="chart-actions">
+                        <button onclick="changeChartPeriod('7d')">7D</button>
+                        <button onclick="changeChartPeriod('30d')">30D</button>
+                        <button onclick="changeChartPeriod('90d')">90D</button>
+                    </div>
+                </h3>
+                <canvas id="trendsChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>Sentiment Distribution</h3>
+                <canvas id="sentimentChart"></canvas>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+            <div class="chart-container">
+                <h3>Channel Activity Heatmap</h3>
+                <div id="heatmap-container" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 1.5rem;">
+                    <!-- Dynamic heatmap will be generated here -->
+                </div>
+                <p style="font-size: 0.8rem; color: #94a3b8; margin-top: 1rem;">Peak activity: Wednesdays 2-4 PM</p>
+            </div>
+            <div class="chart-container">
+                <h3>Command Usage</h3>
+                <canvas id="commandChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-container" style="margin-bottom: 2rem;">
+            <h3>Quick Actions</h3>
+            <div style="display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap;">
+                <button style="background: var(--slack-purple); color: white; padding: 0.8rem 1.5rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 600;">
+                    <i class="fas fa-file-alt"></i> /summarize-meeting
+                </button>
+                <button style="background: transparent; color: white; border: 1px solid rgba(255,255,255,0.1); padding: 0.8rem 1.5rem; border-radius: 8px; cursor: pointer;">
+                    <i class="fas fa-clock"></i> /set-reminder
+                </button>
+                <button style="background: transparent; color: white; border: 1px solid rgba(255,255,255,0.1); padding: 0.8rem 1.5rem; border-radius: 8px; cursor: pointer;">
+                    <i class="fas fa-tasks"></i> /task-create
+                </button>
+                <button style="background: transparent; color: white; border: 1px solid rgba(255,255,255,0.1); padding: 0.8rem 1.5rem; border-radius: 8px; cursor: pointer;">
+                    <i class="fas fa-poll"></i> /poll
+                </button>
+                <button style="background: transparent; color: white; border: 1px solid rgba(255,255,255,0.1); padding: 0.8rem 1.5rem; border-radius: 8px; cursor: pointer;">
+                    <i class="fas fa-question-circle"></i> /help
+                </button>
+            </div>
+        </div>
+
+        <div class="chart-container" style="margin-bottom: 2rem;">
+            <h3>Recent Tasks</h3>
+            <div class="filter-tabs">
+                <div class="filter-tab active" onclick="filterTasks('all')">All</div>
+                <div class="filter-tab" onclick="filterTasks('pending')">Pending</div>
+                <div class="filter-tab" onclick="filterTasks('in_progress')">In Progress</div>
+                <div class="filter-tab" onclick="filterTasks('completed')">Completed</div>
+            </div>
+            <div class="tasks-list" id="tasks-list">
+                <!-- Tasks will be dynamically loaded -->
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3>Real-Time Bot Logs</h3>
+                <span id="log-status" style="font-size: 0.8rem; color: var(--success); display: flex; align-items: center; gap: 0.5rem;">
+                    <i class="fas fa-circle pulse"></i> Live
+                </span>
+            </div>
+            <div class="bot-activity" id="log-container">
+                <!-- Logs will be dynamically added -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced log simulation
+        const logs = [
+            "✅ Task #1248 completed by @user1",
+            "📊 Sentiment: POSITIVE detected in #help-desk",
+            "⚙️ Personality switched to 'Technical' for @rima",
+            "🚀 New workflow 'Auto-Response' deployed",
+            "📁 Channel #marketing archived for inactivity",
+            "⚡ AI generated response in 240ms",
+            "⏰ Reminder sent to @molla for team meeting",
+            "📈 Channel analytics updated for #development",
+            "🎯 Poll created in #general by @user2",
+            "📝 Meeting summary generated for #standup",
+            "🌤️ Weather request processed for New York",
+            "🔔 New task created: Fix authentication bug",
+            "💬 Bot mention detected in #support",
+            "📊 Weekly report generated automatically"
+        ];
+
+        const container = document.getElementById('log-container');
+        let logInterval;
+
+        function addLog(message) {
+            const icons = {
+                '✅': 'fa-check-circle',
+                '📊': 'fa-chart-bar',
+                '⚙️': 'fa-cog',
+                '🚀': 'fa-rocket',
+                '📁': 'fa-folder',
+                '⚡': 'fa-bolt',
+                '⏰': 'fa-clock',
+                '📈': 'fa-chart-line',
+                '🎯': 'fa-bullseye',
+                '📝': 'fa-file-alt',
+                '🌤️': 'fa-cloud-sun',
+                '🔔': 'fa-bell',
+                '💬': 'fa-comment',
+                '📊': 'fa-chart-pie'
+            };
+
+            const emoji = message.match(/^\S+/)?.[0] || '⚡';
+            const icon = icons[emoji] || 'fa-bolt';
+            const text = message.replace(/^\S+\s/, '');
+
+            const div = document.createElement('div');
+            div.className = 'activity-item';
+            div.style.opacity = '0';
+            div.style.transition = 'opacity 0.5s';
+            div.innerHTML = `<i class="fas ${icon}"></i><div>${message}</div>`;
+            container.prepend(div);
+            
+            setTimeout(() => div.style.opacity = '1', 50);
+            if (container.children.length > 8) {
+                container.lastElementChild.remove();
+            }
+        }
+
+        function startLogSimulation() {
+            // Add initial logs
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    addLog(logs[Math.floor(Math.random() * logs.length)]);
+                }, i * 500);
+            }
+
+            logInterval = setInterval(() => {
+                const logText = logs[Math.floor(Math.random() * logs.length)];
+                addLog(logText);
+            }, 3000);
+        }
+
+        // Initialize charts
+        let trendsChart, sentimentChart, commandChart;
+
+        function initCharts() {
+            // Trends Chart
+            const trendsCtx = document.getElementById('trendsChart').getContext('2d');
+            trendsChart = new Chart(trendsCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Automations',
+                        data: [65, 59, 80, 81, 56, 40, 45],
+                        borderColor: '#36C5F0',
+                        backgroundColor: 'rgba(54, 197, 240, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }, {
+                        label: 'Tasks',
+                        data: [45, 52, 68, 72, 58, 35, 42],
+                        borderColor: '#2EB67D',
+                        backgroundColor: 'rgba(46, 182, 125, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: { color: '#fff' }
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        x: { 
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+
+            // Sentiment Chart
+            const sentimentCtx = document.getElementById('sentimentChart').getContext('2d');
+            sentimentChart = new Chart(sentimentCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Positive', 'Neutral', 'Urgent', 'Negative'],
+                    datasets: [{
+                        data: [65, 25, 7, 3],
+                        backgroundColor: ['#2EB67D', '#94a3b8', '#E01E5A', '#ECB22E'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#fff', padding: 15 }
+                        }
+                    }
+                }
+            });
+
+            // Command Usage Chart
+            const commandCtx = document.getElementById('commandChart').getContext('2d');
+            commandChart = new Chart(commandCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['/task', '/reminder', '/poll', '/weather', '/meeting', '/help'],
+                    datasets: [{
+                        label: 'Usage Count',
+                        data: [124, 89, 56, 43, 78, 112],
+                        backgroundColor: '#4A154B',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { 
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        x: { 
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Heatmap generation
+        function generateHeatmap() {
+            const container = document.getElementById('heatmap-container');
+            container.innerHTML = '';
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const hours = ['9am', '12pm', '3pm', '6pm', '9pm'];
+            
+            // Create header
+            days.forEach(day => {
+                const header = document.createElement('div');
+                header.style.textAlign = 'center';
+                header.style.fontSize = '0.75rem';
+                header.style.color = '#94a3b8';
+                header.textContent = day;
+                container.appendChild(header);
+            });
+            
+            // Create grid cells (5 hours x 7 days)
+            for (let h = 0; h < hours.length; h++) {
+                for (let d = 0; d < days.length; d++) {
+                    const cell = document.createElement('div');
+                    const intensity = Math.random();
+                    const alpha = 0.1 + (intensity * 0.8);
+                    const color = intensity > 0.7 ? `rgba(46, 182, 125, ${alpha})` : 
+                                 intensity > 0.4 ? `rgba(54, 197, 240, ${alpha})` : 
+                                 `rgba(148, 163, 184, ${alpha})`;
+                    cell.style.aspectRatio = '1';
+                    cell.style.borderRadius = '4px';
+                    cell.style.background = color;
+                    cell.style.transition = 'all 0.3s';
+                    cell.title = `${days[d]} ${hours[h]}: ${Math.round(intensity * 100)}% activity`;
+                    cell.onmouseenter = () => {
+                        cell.style.transform = 'scale(1.2)';
+                        cell.style.zIndex = '10';
+                    };
+                    cell.onmouseleave = () => {
+                        cell.style.transform = 'scale(1)';
+                        cell.style.zIndex = '1';
+                    };
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        // Task filtering
+        const sampleTasks = [
+            { id: 1, title: "Fix authentication bug", priority: "high", status: "in_progress", due: "2024-12-31" },
+            { id: 2, title: "Update API documentation", priority: "medium", status: "pending", due: "2025-01-05" },
+            { id: 3, title: "Review PR #1234", priority: "high", status: "pending", due: "2024-12-30" },
+            { id: 4, title: "Schedule team meeting", priority: "low", status: "completed", due: "2024-12-29" },
+            { id: 5, title: "Deploy staging environment", priority: "urgent", status: "in_progress", due: "2024-12-31" }
+        ];
+
+        function renderTasks(status = 'all') {
+            const container = document.getElementById('tasks-list');
+            const filtered = status === 'all' ? sampleTasks : sampleTasks.filter(t => t.status === status);
+            
+            container.innerHTML = filtered.map(task => {
+                const badgeClass = `badge-${task.priority === 'urgent' ? 'high' : task.priority}`;
+                const statusEmoji = {
+                    'pending': '⏳',
+                    'in_progress': '🔄',
+                    'completed': '✅'
+                }[task.status] || '📝';
+                
+                return `
+                    <div class="task-item">
+                        <div class="task-header">
+                            <div class="task-title">${statusEmoji} ${task.title}</div>
+                            <div class="task-badge ${badgeClass}">${task.priority.toUpperCase()}</div>
+                        </div>
+                        <div style="color: #94a3b8; font-size: 0.9rem;">
+                            Status: ${task.status.replace('_', ' ')} | Due: ${task.due}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterTasks(status) {
+            document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            renderTasks(status);
+        }
+
+        function changeChartPeriod(period) {
+            // Update chart data based on period
+            console.log(`Changing chart period to ${period}`);
+            // In a real implementation, this would fetch new data
+        }
+
+        function refreshData() {
+            const btn = event.target.closest('.refresh-btn');
+            btn.style.transform = 'rotate(360deg)';
+            setTimeout(() => {
+                btn.style.transform = 'rotate(0deg)';
+                // Simulate data refresh
+                const stats = ['stat-automations', 'stat-response', 'stat-users', 'stat-tasks', 'stat-reminders'];
+                stats.forEach(statId => {
+                    const el = document.getElementById(statId);
+                    el.style.animation = 'pulse 0.5s';
+                    setTimeout(() => el.style.animation = '', 500);
+                });
+            }, 600);
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            generateHeatmap();
+            renderTasks('all');
+            startLogSimulation();
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,11 @@
+slack_bolt>=1.18.0
+slack_sdk>=3.27.0
+python-dotenv>=1.0.0
+sqlalchemy>=2.0.0
+schedule>=1.2.0
+requests>=2.31.0
+textblob>=0.17.1
+vaderSentiment>=3.3.2
+pytz>=2024.1
+python-dateutil>=2.8.2
+
